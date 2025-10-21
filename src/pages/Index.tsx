@@ -193,7 +193,7 @@ const Index = () => {
                       {category}
                       {category !== "All" && (
                         <span className="float-right text-xs">
-                          {filteredProducts.filter(p => p.category === category).length}
+                          {products.filter(p => p.category === category).length}
                         </span>
                       )}
                     </button>
