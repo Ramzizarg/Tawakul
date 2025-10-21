@@ -334,26 +334,46 @@ const ProductManagement = () => {
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border bg-primary">
         <div className="container mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link to="/shop">
-              <img src={logo} alt="TAWAKUL" className="h-8 sm:h-10 md:h-12 w-auto cursor-pointer" />
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
+          <Link to="/shop">
+            <img src={logo} alt="TAWAKUL" className="h-8 sm:h-10 md:h-12 w-auto cursor-pointer" />
+          </Link>
+          <div className="flex items-center gap-1">
             <Link to="/dashboard">
-              <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-primary-foreground hover:bg-primary-foreground/10"
+              >
                 <LayoutDashboard className="h-4 w-4 mr-2" />
                 <span className="hidden sm:inline">Dashboard</span>
               </Button>
             </Link>
             <Link to="/analytics">
-              <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-primary-foreground hover:bg-primary-foreground/10"
+              >
                 <TrendingUp className="h-4 w-4 mr-2" />
                 <span className="hidden sm:inline">Analytiques</span>
               </Button>
             </Link>
+            <Link to="/product-management">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-primary-foreground hover:bg-primary-foreground/10"
+              >
+                <Package className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">Gérer produits</span>
+              </Button>
+            </Link>
             <Link to="/shop">
-              <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-primary-foreground hover:bg-primary-foreground/10"
+              >
                 <Home className="h-4 w-4 mr-2" />
                 <span className="hidden sm:inline">Accueil</span>
               </Button>

@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useOrders } from "@/contexts/OrdersContext";
 import { useProducts } from "@/hooks/useProducts";
 import { useEffect, useState } from "react";
-import { LogOut, ShoppingCart, Package, Home, Loader2, TrendingUp } from "lucide-react";
+import { LogOut, ShoppingCart, Package, Home, Loader2, TrendingUp, LayoutDashboard } from "lucide-react";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
 import tshirtBlack from "@/assets/product-tshirt-black.jpg";
@@ -103,7 +103,17 @@ const Dashboard = () => {
           <Link to="/shop">
             <img src={logo} alt="TAWAKUL" className="h-8 sm:h-10 md:h-12 w-auto cursor-pointer" />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <Link to="/dashboard">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-primary-foreground hover:bg-primary-foreground/10"
+              >
+                <LayoutDashboard className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">Dashboard</span>
+              </Button>
+            </Link>
             <Link to="/analytics">
               <Button
                 variant="ghost"
