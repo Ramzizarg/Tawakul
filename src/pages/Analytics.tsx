@@ -27,7 +27,11 @@ const Analytics = () => {
 
   // Calculate analytics data
   const analytics = useMemo(() => {
-    const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
+    // Calculate revenue without shipping costs
+    const totalRevenue = orders.reduce((sum, order) => {
+      const shipping = order.shipping || 0;
+      return sum + (order.total - shipping);
+    }, 0);
     const totalOrders = orders.length;
     const totalProducts = products.length;
     const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
@@ -50,7 +54,11 @@ const Analytics = () => {
         return orderDate.getMonth() === date.getMonth() && 
                orderDate.getFullYear() === date.getFullYear();
       });
-      const revenue = monthOrders.reduce((sum, order) => sum + order.total, 0);
+      // Revenue without shipping costs
+      const revenue = monthOrders.reduce((sum, order) => {
+        const shipping = order.shipping || 0;
+        return sum + (order.total - shipping);
+      }, 0);
       return { month, revenue, orders: monthOrders.length };
     });
 

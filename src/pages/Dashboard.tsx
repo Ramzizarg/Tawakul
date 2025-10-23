@@ -6,8 +6,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useOrders } from "@/contexts/OrdersContext";
 import { useProducts } from "@/hooks/useProducts";
 import { useEffect, useState } from "react";
-import { LogOut, ShoppingCart, Package, Home, Loader2, TrendingUp, LayoutDashboard } from "lucide-react";
+import { LogOut, ShoppingCart, Package, Home, Loader2, TrendingUp, LayoutDashboard, Download } from "lucide-react";
 import { toast } from "sonner";
+import jsPDF from 'jspdf';
 import logo from "@/assets/logo.png";
 import tshirtBlack from "@/assets/product-tshirt-black.jpg";
 import tshirtWhite from "@/assets/product-tshirt-white.jpg";
@@ -78,6 +79,209 @@ const Dashboard = () => {
     } catch (error) {
       toast.error('Erreur lors de la mise à jour de la confirmation');
     }
+  };
+
+  const generateDeliveryPDF = (order: any) => {
+    // Create PDF in A4 portrait format, content in top half
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4'
+    });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const halfHeight = pageHeight / 2; // Use only top half
+    const margin = 10;
+    
+    // Background color for header
+    doc.setFillColor(240, 240, 240);
+    doc.rect(0, 0, pageWidth, 30, 'F');
+    
+    // Company Name - Large and Bold
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('TAWAKUL', margin, 12);
+    
+    // Company tagline
+    doc.setFontSize(7);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('Vêtements de qualité premium', margin, 18);
+    
+    // Company phone
+    doc.setFontSize(7);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(80, 80, 80);
+    doc.text('Tél.: 25161292', margin, 23);
+    
+    // Delivery Receipt Title - Right side
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('BON DE LIVRAISON', pageWidth - margin, 12, { align: 'right' });
+    
+    // Order Number with box
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`N° ${order.id}`, pageWidth - margin, 19, { align: 'right' });
+    
+    // Date - Use current date
+    doc.setFontSize(7);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(80, 80, 80);
+    const formattedDate = new Date().toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+    doc.text(`Date BLF: ${formattedDate}`, pageWidth - margin, 25, { align: 'right' });
+    
+    // Reset text color
+    doc.setTextColor(0, 0, 0);
+    
+    // Recipient Info Box - Smaller and centered
+    const boxY = 35;
+    const boxHeight = 28; // Smaller height
+    const boxWidth = pageWidth - 8 * margin; // Narrower width
+    const boxX = (pageWidth - boxWidth) / 2; // Center horizontally
+    
+    doc.setDrawColor(100, 100, 100);
+    doc.setLineWidth(0.4);
+    doc.roundedRect(boxX, boxY, boxWidth, boxHeight, 2, 2, 'S');
+    
+    // Recipient header with background
+    doc.setFillColor(50, 50, 50);
+    doc.roundedRect(boxX, boxY, boxWidth, 6, 2, 2, 'F');
+    
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255, 255, 255);
+    doc.text('NOM DE DESTINATAIRE:', boxX + 2, boxY + 4);
+    
+    // Recipient details - Compact spacing
+    doc.setTextColor(0, 0, 0);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text(`Nom : ${order.customerInfo.prenom} ${order.customerInfo.nom}`, boxX + 2, boxY + 11);
+    
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    
+    // Build address line without undefined values
+    const addressParts = [
+      order.customerInfo.adresse,
+      order.customerInfo.ville,
+      order.customerInfo.gouvernorat,
+      order.customerInfo.codePostal
+    ].filter(part => part && part !== 'undefined' && part.trim() !== '');
+    
+    const addressLine = addressParts.join(', ');
+    doc.text(`ADR: ${addressLine}`, boxX + 2, boxY + 17);
+    
+    // Phone
+    const phoneText = `TÉL: ${order.customerInfo.telephone || ''}`;
+    doc.text(phoneText, boxX + 2, boxY + 22);
+    
+    // CIN if available
+    if (order.customerInfo.cin && order.customerInfo.cin !== 'undefined') {
+      doc.text(`CIN: ${order.customerInfo.cin}`, boxX + 2, boxY + 27);
+    }
+    
+    // Table Header with background
+    const tableY = 68; // Adjusted for smaller recipient box
+    doc.setFillColor(230, 230, 230);
+    doc.rect(margin, tableY, pageWidth - 2 * margin, 7, 'F');
+    
+    doc.setDrawColor(180, 180, 180);
+    doc.setLineWidth(0.2);
+    doc.rect(margin, tableY, pageWidth - 2 * margin, 7, 'S');
+    
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('Désignation', margin + 2, tableY + 5);
+    doc.text('Qté', pageWidth - 50, tableY + 5, { align: 'center' });
+    doc.text('Montant', pageWidth - margin - 2, tableY + 5, { align: 'right' });
+    
+    // Items with alternating background
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    let yPos = tableY + 7;
+    
+    order.items.forEach((item: any, index: number) => {
+      // Alternating row colors
+      if (index % 2 === 0) {
+        doc.setFillColor(250, 250, 250);
+        doc.rect(margin, yPos, pageWidth - 2 * margin, 7, 'F');
+      }
+      
+      const itemText = `${item.name}${item.selectedSize ? ' (T:' + item.selectedSize + ')' : ''}`;
+      doc.setTextColor(0, 0, 0);
+      
+      // Wrap text if too long
+      const maxWidth = pageWidth - 65;
+      const lines = doc.splitTextToSize(itemText, maxWidth);
+      doc.text(lines, margin + 2, yPos + 5);
+      
+      doc.text(item.quantity.toString(), pageWidth - 50, yPos + 5, { align: 'center' });
+      doc.text(`${(parseFloat(item.price) * item.quantity).toFixed(3)}`, pageWidth - margin - 2, yPos + 5, { align: 'right' });
+      
+      yPos += 7;
+    });
+    
+    // Total section with highlight
+    doc.setDrawColor(100, 100, 100);
+    doc.setLineWidth(0.5);
+    doc.line(margin, yPos, pageWidth - margin, yPos);
+    
+    yPos += 8;
+    doc.setFillColor(240, 255, 240);
+    doc.rect(pageWidth - 55, yPos - 6, 45, 8, 'F');
+    
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(0, 100, 0);
+    doc.text('Total en DT:', pageWidth - 53, yPos);
+    doc.setFontSize(10);
+    doc.text(`${order.total.toFixed(3)} DT`, pageWidth - margin - 2, yPos, { align: 'right' });
+    
+    // Delivery company note
+    yPos += 8;
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('Société de livraison : xxx', pageWidth / 2, yPos, { align: 'center' });
+    
+    // Footer section - positioned at half page
+    doc.setDrawColor(200, 200, 200);
+    doc.setLineWidth(0.2);
+    doc.line(margin, halfHeight - 20, pageWidth - margin, halfHeight - 20);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Merci pour votre confiance!', pageWidth / 2, halfHeight - 14, { align: 'center' });
+    
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6);
+    doc.setTextColor(100, 100, 100);
+    doc.text('TAWAKUL - Vêtements de qualité premium', pageWidth / 2, halfHeight - 10, { align: 'center' });
+    doc.text('Contact: Instagram @tawakul.tn', pageWidth / 2, halfHeight - 6, { align: 'center' });
+    
+    // Cut line at half page with scissors symbol
+    doc.setDrawColor(150, 150, 150);
+    doc.setLineWidth(0.3);
+    doc.line(0, halfHeight, pageWidth, halfHeight);
+    
+    // Add scissors symbol
+    doc.setFontSize(10);
+    doc.setTextColor(150, 150, 150);
+    doc.text('✂', pageWidth / 2 - 2, halfHeight + 1.5); // Scissors symbol
+    
+    // Save PDF
+    doc.save(`bon-livraison-${order.id}.pdf`);
+    toast.success('PDF téléchargé avec succès!');
   };
 
   useEffect(() => {
@@ -396,6 +600,7 @@ const Dashboard = () => {
                               </SelectContent>
                             </Select>
                           </div>
+                          
                         </div>
 
                         {/* Desktop: Labels on same line */}
@@ -458,6 +663,21 @@ const Dashboard = () => {
                         </div>
                       </div>
                     </div>
+                    
+                    {/* Download PDF Button - Separate row for better UX */}
+                    {order.phone_confirmed === true && (
+                      <div className="mt-3 pt-3 border-t border-border">
+                        <Button
+                          variant="default"
+                          size="sm"
+                          onClick={() => generateDeliveryPDF(order)}
+                          className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-semibold"
+                        >
+                          <Download className="h-4 w-4 mr-2" />
+                          Télécharger le bon de livraison (PDF)
+                        </Button>
+                      </div>
+                    )}
                   </Card>
                 ))}
               </div>

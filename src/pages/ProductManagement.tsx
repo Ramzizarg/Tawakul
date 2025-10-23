@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOrders } from "@/contexts/OrdersContext";
 import { useProducts } from "@/hooks/useProducts";
 import { useState, useEffect } from "react";
 import { LogOut, Package, Plus, Edit, Trash2, Home, Loader2, LayoutDashboard, Upload, X, TrendingUp } from "lucide-react";
@@ -43,6 +44,7 @@ const imageMap: Record<number, string> = {
 const ProductManagement = () => {
   const { isAuthenticated, logout } = useAuth();
   const { products, loading, refetch, clearCache } = useProducts();
+  const { orders } = useOrders();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'list' | 'add' | 'edit'>('list');
   const [editingProduct, setEditingProduct] = useState<any>(null);
@@ -70,6 +72,19 @@ const ProductManagement = () => {
   const handleLogout = () => {
     logout();
     navigate("/login");
+  };
+
+  // Calculate total quantity sold for a product
+  const getProductSoldQuantity = (productId: number): number => {
+    let totalSold = 0;
+    orders.forEach(order => {
+      order.items.forEach((item: any) => {
+        if (item.id === productId) {
+          totalSold += item.quantity;
+        }
+      });
+    });
+    return totalSold;
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -398,17 +413,21 @@ const ProductManagement = () => {
             variant={activeTab === 'list' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setActiveTab('list')}
+            className="flex-1 sm:flex-none"
           >
-            <Package className="h-4 w-4 mr-2" />
-            Tous les produits
+            <Package className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Tous les produits</span>
+            <span className="sm:hidden ml-2">Produits</span>
           </Button>
           <Button
             variant={activeTab === 'add' ? 'default' : 'outline'}
             size="sm"
             onClick={() => { resetForm(); setActiveTab('add'); }}
+            className="flex-1 sm:flex-none"
           >
-            <Plus className="h-4 w-4 mr-2" />
-            Ajouter un produit
+            <Plus className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Ajouter un produit</span>
+            <span className="sm:hidden ml-2">Ajouter</span>
           </Button>
         </div>
       </div>
@@ -419,10 +438,10 @@ const ProductManagement = () => {
         {activeTab === 'list' && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h1 className="text-2xl sm:text-3xl font-bold">Gestion des produits</h1>
-              <Button onClick={() => { resetForm(); setActiveTab('add'); }}>
-                <Plus className="h-4 w-4 mr-2" />
-                Ajouter
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold">Gestion des produits</h1>
+              <Button onClick={() => { resetForm(); setActiveTab('add'); }} size="sm" className="sm:size-default">
+                <Plus className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Ajouter</span>
               </Button>
             </div>
 
@@ -434,21 +453,126 @@ const ProductManagement = () => {
               <div className="grid gap-2">
                 {products.map((product) => (
                   <Card key={product.id} className="p-3">
-                    <div className="flex gap-3 items-center">
-                      <div className="w-16 h-16 flex-shrink-0 bg-muted rounded overflow-hidden">
+                    {/* Mobile Layout */}
+                    <div className="sm:hidden space-y-3">
+                      <div className="flex gap-3 items-start">
+                        <div className="w-20 h-20 flex-shrink-0 bg-muted rounded overflow-hidden relative">
+                          <img 
+                            src={(product.images && product.images.length > 0) ? product.images[0] : (product.image_url || imageMap[product.id])} 
+                            alt={product.name} 
+                            className="w-full h-full object-cover" 
+                          />
+                          {product.discount > 0 && (
+                            <span className="absolute top-1 right-1 bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded">
+                              -{product.discount}%
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start gap-2">
+                            <h3 className="font-semibold text-base flex-1">{product.name}</h3>
+                            {product.stock === 0 && (
+                              <span className="bg-red-100 text-red-700 text-xs font-semibold px-2 py-0.5 rounded">
+                                Rupture
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-muted-foreground">{product.category}</p>
+                          <div className="flex items-center gap-2 mt-1">
+                            {product.discount > 0 ? (
+                              <>
+                                <p className="font-bold text-lg text-accent">
+                                  {(parseFloat(product.price.toString()) - (parseFloat(product.price.toString()) * product.discount / 100)).toFixed(3)} DT
+                                </p>
+                                <span className="text-sm text-muted-foreground line-through">
+                                  {product.price} DT
+                                </span>
+                              </>
+                            ) : (
+                              <p className="font-bold text-lg text-accent">{product.price} DT</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span className={product.stock === 0 ? 'text-red-600 font-semibold' : ''}>Stock: {product.stock}</span>
+                        <span>Tailles: {product.sizes?.join(', ')}</span>
+                      </div>
+                      {getProductSoldQuantity(product.id) > 0 && (
+                        <div className="text-xs text-green-600 font-semibold">
+                          ✓ {getProductSoldQuantity(product.id)} vendu(s)
+                        </div>
+                      )}
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => startEdit(product)}
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          Modifier
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => handleDeleteProduct(product.id)}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Supprimer
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    {/* Desktop Layout */}
+                    <div className="hidden sm:flex gap-3 items-center">
+                      <div className="w-16 h-16 flex-shrink-0 bg-muted rounded overflow-hidden relative">
                         <img 
                           src={(product.images && product.images.length > 0) ? product.images[0] : (product.image_url || imageMap[product.id])} 
                           alt={product.name} 
                           className="w-full h-full object-cover" 
                         />
+                        {product.discount > 0 && (
+                          <span className="absolute top-0 right-0 bg-red-600 text-white text-xs font-bold px-1 py-0.5 rounded-bl">
+                            -{product.discount}%
+                          </span>
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-sm truncate">{product.name}</h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-sm truncate">{product.name}</h3>
+                          {product.stock === 0 && (
+                            <span className="bg-red-100 text-red-700 text-xs font-semibold px-2 py-0.5 rounded whitespace-nowrap">
+                              Rupture de stock
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-muted-foreground">{product.category}</p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-bold text-sm">{product.price} DT</span>
-                        <span className="text-xs text-muted-foreground">Stock: {product.stock}</span>
+                        <div className="flex flex-col items-end">
+                          {product.discount > 0 ? (
+                            <>
+                              <span className="font-bold text-sm text-accent">
+                                {(parseFloat(product.price.toString()) - (parseFloat(product.price.toString()) * product.discount / 100)).toFixed(3)} DT
+                              </span>
+                              <span className="text-xs text-muted-foreground line-through">
+                                {product.price} DT
+                              </span>
+                            </>
+                          ) : (
+                            <span className="font-bold text-sm">{product.price} DT</span>
+                          )}
+                        </div>
+                        <div className="flex flex-col items-start">
+                          <span className={`text-xs ${product.stock === 0 ? 'text-red-600 font-semibold' : 'text-muted-foreground'}`}>Stock: {product.stock}</span>
+                          {getProductSoldQuantity(product.id) > 0 && (
+                            <span className="text-xs text-green-600 font-semibold">
+                              ✓ {getProductSoldQuantity(product.id)} vendu(s)
+                            </span>
+                          )}
+                        </div>
                         <span className="text-xs text-muted-foreground">Tailles: {product.sizes?.join(', ')}</span>
                       </div>
                       <div className="flex gap-2">
@@ -521,18 +645,32 @@ const ProductManagement = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="discount">Remise (%) *</Label>
+                    <Label htmlFor="discount">Remise (%)</Label>
                     <Input
                       id="discount"
                       name="discount"
                       type="number"
                       min="0"
                       max="100"
-                      value={formData.discount}
-                      onChange={(e) => setFormData({ ...formData, discount: parseInt(e.target.value) || 0 })}
+                      value={formData.discount === 0 ? '' : formData.discount}
+                      onChange={(e) => {
+                        const value = e.target.value === '' ? 0 : parseInt(e.target.value);
+                        setFormData({ ...formData, discount: value });
+                      }}
                       placeholder="0"
-                      required
+                      className="text-center font-bold text-lg"
                     />
+                    {/* Real-time discounted price display */}
+                    {formData.price && formData.discount > 0 && (
+                      <div className="text-center space-y-1">
+                        <span className="text-base font-bold text-green-600">
+                          {(parseFloat(formData.price) - (parseFloat(formData.price) * formData.discount / 100)).toFixed(3)} DT
+                        </span>
+                        <p className="text-xs text-muted-foreground">
+                          Économie: {(parseFloat(formData.price) * formData.discount / 100).toFixed(3)} DT
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
